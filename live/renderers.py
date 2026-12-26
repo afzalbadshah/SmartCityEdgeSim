@@ -387,9 +387,7 @@ class ServerRenderer:
         for key, item in self.icon_items.items():
             if item == items[0]:
                 self._drag_key = key
-                # Two coordinates for an icon, four for the plain-shape fallback.
-                box = self.cv.coords(item)
-                x0, y0 = (box[0] + box[-2]) / 2, (box[1] + box[-1]) / 2
+                x0,y0 = self.cv.coords(item)
                 self._drag_dx, self._drag_dy = x0 - evt.x, y0 - evt.y
                 return
 
@@ -406,17 +404,14 @@ class ServerRenderer:
     def _on_up(self, _evt):
         self._drag_key = None
 
-    def _move_icon(self, key: str, cx: float, cy: float):
-        """Centre a server's icon, or its plain square when the icon is missing."""
-        iid = self.icon_items[key]
-        if self.cv.type(iid) == "image":
-            self.cv.coords(iid, cx, cy)
-        else:
-            self.cv.coords(iid, cx - 6, cy - 6, cx + 6, cy + 6)
-
     def _move_drawn(self, key: str, cx: float, cy: float):
         if key in self.icon_items:
-            self._move_icon(key, cx, cy)
+            iid = self.icon_items[key]
+            if self.cv.type(iid) == "image":
+                self.cv.coords(iid, cx, cy)
+            else:
+                size = 12
+                self.cv.coords(iid, cx - size, cy - size, cx + size, cy + size)
         if key in self.ring_items:
             r = 16
             self.cv.coords(self.ring_items[key], cx - r, cy - r, cx + r, cy + r)
@@ -490,7 +485,7 @@ class ServerRenderer:
                         fill=color, outline="", tags=("srv",)
                     )
             else:
-                self._move_icon(key, draw_cx, draw_cy)
+                self.cv.coords(self.icon_items[key], draw_cx, draw_cy)
                 if tier == "UAV_BS" and img is not None and self.cv.type(self.icon_items[key]) == "image":
                     self.cv.itemconfig(self.icon_items[key], image=img)
 
@@ -668,8 +663,7 @@ class RoadRenderer:
         self._draw_streetlights(h_roads, v_roads)
 
         self.cv.tag_lower("sidewalk")
-        # Without building icons nothing carries the "building" tag.
-        self.cv.tag_raise("sidewalk", "building" if self.cv.find_withtag("building") else "ground")
+        self.cv.tag_raise("sidewalk", "building")
         self.cv.tag_lower("road")
         self.cv.tag_raise("road", "sidewalk")
         self.cv.tag_lower("streetlight")
