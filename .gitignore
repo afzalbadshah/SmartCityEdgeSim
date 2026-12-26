@@ -1,0 +1,48 @@
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Large generated / binary artifacts (kept on disk, not in git)
+output/
+trained_model/
+tmp/
+*.pt
+*.pth
+*.pkl
+
+# Diagnostic scratch outputs written by this bug-fix work
+diag_output/
+diag_trained_model/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Transient / machine-local
+*.tmp
+.claude/settings.local.json
+.claude/**/*.tmp
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Credentials and private settings
+.env
+.env.*
+*.key
+*.pem
+*credentials*
+.claude/
+
+# Logs, generated results and figures
+*.log
+results/
+visualization/plots/
+visualization/crowd_revised/
+
+# Private working notes
+llm_collab/
+.agents/
