@@ -2,7 +2,7 @@
 
 **SmartCityEdgeSim** is a Python-based simulation framework for AI-driven task offloading in smart city edge computing environments. It models mobile IoT devices, ground MEC servers, UAV base stations, Metro Edge infrastructure and Cloud resources to evaluate intelligent scheduling decisions under mobility, congestion and resource constraints.
 
-This repository holds **version 1.2** as source code. The first upload, `SmartCityEdgeSim.zip`, is kept unchanged for reference; this README describes version 1.2 only.
+This README describes **version 1.3**, the version used in the related paper. Earlier versions are on the [releases page](https://github.com/afzalbadshah/SmartCityEdgeSim/releases).
 
 <img width="2652" height="2224" alt="SmartCityEdgeSimPy" src="https://github.com/user-attachments/assets/0bbb5a55-d70c-4e1e-a83d-52f59d682ea5" />
 
@@ -15,7 +15,8 @@ SmartCityEdgeSim is a discrete-round simulator (one round is 5 seconds) of a 10 
 ## Main Capabilities
 
 - Mobility-aware task offloading for pedestrians, vehicles, UAVs and fixed sensors
-- Execution on the device, a MEC server, a collaborating MEC server, a UAV base station, Metro Edge or Cloud
+- Execution on the device, a MEC server, a UAV base station, Metro Edge or Cloud
+- An extension interface for collaboration between MEC servers, switched off by default
 - Seven policies (random, rule-based, Q-learning, DQN, Double DQN, PPO, A2C) and a separate actor-critic handover agent
 - Three service classes: URLLC, mMTC and eMBB
 - Packet-level network model with path loss, SINR, retries and shared-link queues
@@ -42,6 +43,7 @@ SmartCityEdgeSim/
 ├── tools/             # Seed aggregation and extra plots
 ├── visualization/     # Plotting code
 ├── workload/          # Task generation
+├── LICENSE
 ├── requirements.txt
 └── README.md
 ```
@@ -56,14 +58,16 @@ SmartCityEdgeSim/
 |---|---|---|
 | Local device | Runs the task on the device, no upload | on |
 | MEC | Nearby ground edge server | 2 servers |
-| MEC collaboration | Another MEC server takes the task | on |
+| MEC collaboration | Another MEC server takes the task | off (extension interface) |
 | UAV base station | Small moving edge server | 4 |
 | Metro Edge | Regional server with more capacity | off (`num_datacenters` is 0) |
 | Cloud | Largest and farthest tier | 1 |
 
+MEC collaboration is part of the action space, but no task is sent to a second MEC server until you supply a rule that picks one. Add that rule for `ACTION_MEC_COLLAB` in `action_server()` in `scheduler/common/common_servers.py`, where the action currently returns no server, together with the delay and cost of the extra hop.
+
 ## Installation
 
-Version 1.2 was tested on Windows 11 with Python 3.14 and the CPU version of PyTorch 2.9.1. Other systems and Python versions have not been tested.
+The simulator was tested on Windows 11 with Python 3.14 and PyTorch 2.9.1 (version 1.2, which has the same simulation code), and on Linux with Python 3.13 and PyTorch 2.15 (version 1.3), both with the CPU version of PyTorch.
 
 ```bash
 python -m venv .venv
@@ -140,7 +144,7 @@ The server queue was compared with M/M/1 and M/M/c theory. The mean wait was wit
 python -m unittest discover -s tests
 ```
 
-The suite has 312 tests and took about one minute on the test computer.
+The suite has 311 tests and takes about one minute.
 
 ## Metrics Logged
 
@@ -155,7 +159,7 @@ The suite has 312 tests and took about one minute on the test computer.
 
 ## Known Limits
 
-- **UAV backhaul range:** the radio link between a UAV base station and its ground MEC site only reaches about 5.6 km from a UAV that sends with 1 W, and patrolling UAVs can be farther away. In a short random-policy test (seed 42, 40 rounds, up to 30 devices), 53 of 196 cloud offloads (27%) failed with `channel_outage` for this reason. No UAV or MEC offload failed this way.
+- **UAV backhaul range:** the radio link between a UAV base station and its ground MEC site only reaches about 5.6 km from a UAV that sends with 1 W, and patrolling UAVs can be farther away. In a short random-policy test on version 1.2 (seed 42, 40 rounds, up to 30 devices), 53 of 196 cloud offloads (27%) failed with `channel_outage` for this reason. No UAV or MEC offload failed this way.
 - **Task-generating UAVs:** a UAV device that connects to a ground station is still attached with a path-loss exponent of 2.2 but served with 2.8. The test above had no such device.
 - **Queue order:** tasks join a server queue in the order they are scheduled, not strictly in arrival order. In one trial, run before the UAV link rules were corrected, the mean wait was 41 ms, against 30 ms with strict arrival order. No deadline result changed.
 - **Learning:** DQN and Double DQN learn from the next decision. Q-learning, PPO and A2C still treat every decision as a single step.
@@ -163,13 +167,15 @@ The suite has 312 tests and took about one minute on the test computer.
 - Cost has almost no effect on the reward.
 - The default city adds 81 access-only ground base stations beside the 2 MEC sites.
 - The "completed" count of `tools/aggregate_seeds.py` leaves out tasks that ran on the device itself.
-- **Live map icons are not included.** Without them the map draws simple shapes, and buildings and crossings are left out. Only the drawing was tested, not a full live session. Simulation runs and tests do not need the icons.
+- **MEC collaboration** has no default rule for choosing the second server (see [Execution Tiers](#execution-tiers)).
+- **Live map icons:** the live map needs the icons in `live/assets/`; without the building icons it is not drawn correctly and reports an error for every frame. Simulation runs without the map, and the tests, do not need them.
+- `tools/generate_ieee_plot_examples.py` draws sample plot layouts from made-up numbers. Its output is not a simulation result.
 - The training windows were not tested in this version.
 - Load only model files that you trust; PyTorch and pickle files can run code when opened.
 
 ## GitHub Short Description
 
-AI-driven smart city edge simulator for mobility-aware task offloading across MEC, collaborative MEC, UAV base stations, Metro Edge, and Cloud infrastructure.
+AI-driven smart city edge simulator for mobility-aware task offloading across MEC, UAV base stations, Metro Edge, and Cloud infrastructure.
 
 ## Suggested GitHub Topics
 
@@ -187,6 +193,12 @@ metro-edge
 resource-management
 python-simulator
 ```
+
+## Licence
+
+The source code is released under the [MIT License](LICENSE): anyone may use, change and extend it, provided the copyright and licence notice is kept.
+
+The icons in `live/assets/` are not covered by this licence. See the [icon notice](live/assets/NOTICE.md).
 
 ## Citation
 
